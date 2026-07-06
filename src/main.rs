@@ -2,40 +2,58 @@ mod app;
 mod events;
 mod input;
 mod telemetry;
+mod view;
 
-use std::sync::mpsc::channel;
 use app::AppState;
 use events::EventoApp;
+use std::sync::mpsc::channel;
 
-fn main() {
+use crossterm::{
+    ExecutableCommand, event,
+    terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode},
+};
+use ratatui::{
+    Terminal,
+    backend::{CrosstermBackend},
+};
+use std::io;
+
+use crate::view::desenhar_interface;
+use crate::{input::inicializar_thread_input, telemetry::inicializar_thread_telemetria};
+use crate::event::KeyCode;
+
+fn main() -> io::Result<()> {
+    enable_raw_mode()?;
+    io::stdout().execute(EnterAlternateScreen)?;
+    let backend = CrosstermBackend::new(io::stdout());
+    let mut terminal = Terminal::new(backend)?;
+
     let (tx, rx) = channel::<EventoApp>();
-
-    input::inicializar_thread_input(tx.clone());
-    telemetry::inicializar_thread_telemetria(tx);
+    inicializar_thread_input(tx.clone());
+    inicializar_thread_telemetria(tx);
 
     let mut estado = AppState::new();
 
-    println!("== LEANSCOPE EVENT LOOP INICIADO ==");
-    println!("(Pressione 'q' para sair a qualquer momento)\n");
-
     while !estado.deve_sair {
+        terminal.draw(|frame| {
+            desenhar_interface(frame, &estado);
+        })?;
+
         if let Ok(evento) = rx.recv() {
             match evento {
-                EventoApp::NovaMetrica(snapshot) => {
-                    estado.atualizar_metricas(snapshot);
-                    println!(
-                        "Métrica recebida! Histórico: {} pontos",
-                        estado.historico_metricas.len()
-                    );
-                }
                 EventoApp::InputUsuario(key_event) => {
-                    if key_event.code == crossterm::event::KeyCode::Char('q') {
+                    if key_event.code == KeyCode::Char('q') {
                         estado.deve_sair = true;
                     }
+                }
+                EventoApp::NovaMetrica(snapshot) => {
+                    estado.atualizar_metricas(snapshot);
                 }
             }
         }
     }
 
-    println!("Encerrando o LEANSCOPE, até mais!");
+    disable_raw_mode()?;
+    io::stdout().execute(LeaveAlternateScreen)?;
+    Ok(())
 }

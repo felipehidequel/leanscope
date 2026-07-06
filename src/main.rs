@@ -1,5 +1,6 @@
 use crossterm::event::{self, Event};
 use std::sync::mpsc::channel;
+use std::time::Duration;
 use std::{thread, time::Instant};
 
 #[derive(Debug, Clone)]
@@ -16,7 +17,32 @@ pub enum EventoApp {
     InputUsuario(KeyEvent),
 }
 
+fn inicializar_thread_telemetria(tx: Sender<EventoApp>) {
+    thread::spawn( move || {
+        let mut ticks_user = 1000;
+        let mut ticks_idle = 5000;
+        let mut energia_acumulada = 0;
 
+        loop {
+            ticks_user += 45;
+            ticks_idle += 55;
+            energia_acumulada += 150_000;
+
+            let snapshot = MetricasSnapshot {
+                timestamp: Instant::now(),
+                energy_uj: energia_acumulada,
+                time_user: ticks_user,
+                time_idle: ticks_idle,
+            };
+        
+            if tx.send(EventoApp::NovaMetrica(snapshot)).is_err() {
+                break;
+            } else {
+                thread::sleep(Duration::from_millis(100));
+            }
+        }
+    });
+}
 
 fn main() {
     let (tx, rx) = channel::<EventoApp>();

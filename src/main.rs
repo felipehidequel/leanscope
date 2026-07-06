@@ -3,10 +3,12 @@ use std::sync::mpsc::{Sender, channel};
 use std::time::Duration;
 use std::{thread, time::Instant};
 
+use crate::EventoApp::{InputUsuario, NovaMetrica};
+
 #[derive(Debug, Clone)]
 pub struct MetricasSnapshot {
     pub timestamp: Instant,
-    pub energy_uj: i32,
+    pub energy_uj: u64,
     pub time_user: u64,
     pub time_idle: u64,
 }
@@ -21,7 +23,7 @@ fn inicializar_thread_telemetria(tx: Sender<EventoApp>) {
     thread::spawn(move || {
         let mut ticks_user = 1000;
         let mut ticks_idle = 5000;
-        let mut energia_acumulada = 0;
+        let mut energia_acumulada: u64 = 0;
 
         loop {
             ticks_user += 45;
@@ -80,5 +82,32 @@ impl AppState {
 fn main() {
     let (tx, rx) = channel::<EventoApp>();
 
-    println!("Hello, world!");
+    inicializar_thread_input(tx.clone());
+    inicializar_thread_telemetria(tx);
+
+    let mut estado = AppState::new();
+
+    println!("== LEANSCOPE EVENT LOOP INICIADO ==");
+    println!("(Pressione 'q' para sair a qualquer momento)\n");
+
+    while !estado.deve_sair {
+        if let Ok(evento) = rx.recv() {
+            match evento {
+                NovaMetrica(snapshot) => {
+                    estado.atualizar_metricas(snapshot);
+                    println!(
+                        "Métrica recebida! Historico: {} pontos",
+                        estado.historico_metricas.len()
+                    );
+                }
+                InputUsuario(key_event) => {
+                    if key_event.code == crossterm::event::KeyCode::Char('q') {
+                        estado.deve_sair = true;
+                    }
+                }
+            }
+        }
+    }
+
+    println!("Encerrando o LEANSCOPE, até mais!");
 }

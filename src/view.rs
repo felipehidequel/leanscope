@@ -20,7 +20,14 @@ pub fn desenhar_interface_com_layout(frame: &mut Frame, estado: &AppState) {
         .title("Métricas Globais")
         .borders(Borders::ALL);
 
-    let texto_paragrafo_cima = format!("Texto em cima");
+    let uso_cpu_atual = estado.calcular_uso_cpu_recente();
+    let texto_paragrafo_cima = format!(
+        " Monitoramento de Recursos Ativo\n\n\
+      Uso de CPU Atual: {:.2}%\n\
+      Total de Amostras: {} pontos",
+        uso_cpu_atual,
+        estado.historico_metricas.len()
+    );
 
     let paragrafo_cima = Paragraph::new(texto_paragrafo_cima).block(bloco_cima);
     frame.render_widget(paragrafo_cima, chunks[0]);

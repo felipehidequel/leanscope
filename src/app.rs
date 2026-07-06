@@ -19,4 +19,26 @@ impl AppState {
             self.historico_metricas.remove(0);
         }
     }
+
+    pub fn calcular_uso_cpu_recente(&self) -> f64 {
+        let len = self.historico_metricas.len();
+        if len < 2 {
+            return 0.0;
+        }
+
+        let atual = &self.historico_metricas[len - 1];
+        let anterior = &self.historico_metricas[len - 2];
+
+        let delta_user = atual.time_user - anterior.time_user;
+        let delta_idle = atual.time_idle - anterior.time_idle;
+
+        let total_delta = delta_user + delta_idle;
+        if total_delta == 0 {
+            return 0.0;
+        }
+
+        let uso_cpu: f64 = (delta_user as f64 / total_delta as f64) * 100.0;
+
+        uso_cpu
+    }
 }

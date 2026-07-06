@@ -12,15 +12,12 @@ use crossterm::{
     ExecutableCommand, event,
     terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode},
 };
-use ratatui::{
-    Terminal,
-    backend::{CrosstermBackend},
-};
+use ratatui::{Terminal, backend::CrosstermBackend};
 use std::io;
 
-use crate::view::desenhar_interface;
-use crate::{input::inicializar_thread_input, telemetry::inicializar_thread_telemetria};
 use crate::event::KeyCode;
+use crate::view::{desenhar_interface, desenhar_interface_com_layout};
+use crate::{input::inicializar_thread_input, telemetry::inicializar_thread_telemetria};
 
 fn main() -> io::Result<()> {
     enable_raw_mode()?;
@@ -36,7 +33,7 @@ fn main() -> io::Result<()> {
 
     while !estado.deve_sair {
         terminal.draw(|frame| {
-            desenhar_interface(frame, &estado);
+            desenhar_interface_com_layout(frame, &estado);
         })?;
 
         if let Ok(evento) = rx.recv() {

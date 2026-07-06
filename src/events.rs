@@ -1,5 +1,5 @@
-use crossterm::event::KeyEvent;
 use crate::telemetry::MetricasSnapshot;
+use crossterm::event::KeyEvent;
 
 #[derive(Debug)]
 pub enum EventoApp {

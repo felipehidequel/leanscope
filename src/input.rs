@@ -1,7 +1,7 @@
+use crate::events::EventoApp;
+use crossterm::event::{self, Event};
 use std::sync::mpsc::Sender;
 use std::thread;
-use crossterm::event::{self, Event};
-use crate::events::EventoApp;
 
 pub fn inicializar_thread_input(tx: Sender<EventoApp>) {
     thread::spawn(move || {

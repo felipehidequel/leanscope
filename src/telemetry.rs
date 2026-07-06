@@ -1,7 +1,7 @@
+use crate::events::EventoApp;
 use std::sync::mpsc::Sender;
 use std::thread;
 use std::time::{Duration, Instant};
-use crate::events::EventoApp;
 
 #[derive(Debug, Clone)]
 pub struct MetricasSnapshot {

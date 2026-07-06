@@ -1,24 +1,24 @@
-use crossterm::event::{self, Event};
-use std::sync::mpsc::channel;
+use crossterm::event::{self, Event, KeyEvent};
+use std::sync::mpsc::{Sender, channel};
 use std::time::Duration;
 use std::{thread, time::Instant};
 
 #[derive(Debug, Clone)]
-struct MetricasSnapshot {
+pub struct MetricasSnapshot {
     pub timestamp: Instant,
-    pub energy_uj: f64,
+    pub energy_uj: i32,
     pub time_user: u64,
     pub time_idle: u64,
 }
 
 #[derive(Debug)]
 pub enum EventoApp {
-    NovaMetrica(MetricasSnapShot),
+    NovaMetrica(MetricasSnapshot),
     InputUsuario(KeyEvent),
 }
 
 fn inicializar_thread_telemetria(tx: Sender<EventoApp>) {
-    thread::spawn( move || {
+    thread::spawn(move || {
         let mut ticks_user = 1000;
         let mut ticks_idle = 5000;
         let mut energia_acumulada = 0;
@@ -34,7 +34,7 @@ fn inicializar_thread_telemetria(tx: Sender<EventoApp>) {
                 time_user: ticks_user,
                 time_idle: ticks_idle,
             };
-        
+
             if tx.send(EventoApp::NovaMetrica(snapshot)).is_err() {
                 break;
             } else {
@@ -44,9 +44,7 @@ fn inicializar_thread_telemetria(tx: Sender<EventoApp>) {
     });
 }
 
-fn main() {
-    let (tx, rx) = channel::<EventoApp>();
-
+fn inicializar_thread_input(tx: Sender<EventoApp>) {
     thread::spawn(move || {
         loop {
             if let Ok(Event::Key(key_event)) = event::read() {
@@ -56,6 +54,31 @@ fn main() {
             }
         }
     });
+}
+
+pub struct AppState {
+    pub historico_metricas: Vec<MetricasSnapshot>,
+    pub deve_sair: bool,
+}
+
+impl AppState {
+    pub fn new() -> Self {
+        Self {
+            historico_metricas: Vec::new(),
+            deve_sair: false,
+        }
+    }
+
+    pub fn atualizar_metricas(&mut self, snapshot: MetricasSnapshot) {
+        self.historico_metricas.push(snapshot);
+        if self.historico_metricas.len() > 100 {
+            self.historico_metricas.remove(0);
+        }
+    }
+}
+
+fn main() {
+    let (tx, rx) = channel::<EventoApp>();
 
     println!("Hello, world!");
 }

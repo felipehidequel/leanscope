@@ -16,7 +16,7 @@ use ratatui::{Terminal, backend::CrosstermBackend};
 use std::io;
 
 use crate::event::KeyCode;
-use crate::view::{desenhar_interface, desenhar_interface_com_layout};
+use crate::view::{desenhar_interface_com_layout};
 use crate::{input::inicializar_thread_input, telemetry::inicializar_thread_telemetria};
 
 fn main() -> io::Result<()> {
